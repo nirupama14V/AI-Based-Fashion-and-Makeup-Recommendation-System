@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Aura Vision Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { background-color: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; height: 100vh; overflow: hidden; }
+        .sidebar { background: linear-gradient(180deg, #7c3ae6 0%, #3b82f6 100%); height: 100vh; }
+        main { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .view-section { width: 100%; max-width: 1100px; padding: 20px; }
+        #video { max-height: 48vh; border-radius: 2.5rem; border: 8px solid white; box-shadow: 0 30px 60px -12px rgba(0,0,0,0.2); }
+        .hidden-view { display: none; }
+        .mood-btn.active { background-color: #7c3ae6; color: white; border-color: #7c3ae6; box-shadow: 0 10px 15px -3px rgba(124, 58, 230, 0.3); }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop { animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        #results-view { overflow-y: auto; max-height: 95vh; scrollbar-width: none; }
+        #results-view::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="flex">
+
+    <div class="sidebar w-72 text-white p-8 flex flex-col gap-10 shadow-2xl shrink-0">
+        <h1 class="text-3xl font-black italic tracking-tighter">✨ AURA VISION</h1>
+        <nav class="flex flex-col gap-2 font-bold">
+            <div class="p-4 rounded-xl cursor-pointer hover:bg-white/10 transition" onclick="showView('camera-view')">📷 Live Camera</div>
+            <div class="p-4 rounded-xl cursor-pointer hover:bg-white/10 transition" onclick="showView('results-view')">🌈 View Results</div>
+            <a href="/logout" class="p-4 rounded-xl hover:bg-red-500 mt-10 transition">🚪 Logout</a>
+        </nav>
+        <div class="mt-auto opacity-50 text-[10px] font-bold text-center uppercase tracking-widest">Built by Nirupama L</div>
+    </div>
+
+    <main class="flex-1">
+        <section id="camera-view" class="view-section text-center">
+            <div class="bg-white rounded-[4rem] p-10 shadow-sm border border-gray-50">
+                <video id="video" class="mx-auto mb-8" autoplay playsinline></video>
+                <div class="mb-8">
+                    <div class="flex justify-center gap-4">
+                        <button onclick="setMood('casual', this)" class="mood-btn active px-10 py-3 rounded-full border-2 border-gray-50 font-bold transition">Casual</button>
+                        <button onclick="setMood('work', this)" class="mood-btn px-10 py-3 rounded-full border-2 border-gray-50 font-bold transition">Office</button>
+                        <button onclick="setMood('party', this)" class="mood-btn px-10 py-3 rounded-full border-2 border-gray-50 font-bold transition">Party</button>
+                    </div>
+                </div>
+                <div class="flex flex-col items-center gap-5">
+                    <button id="processBtn" onclick="process()" class="bg-purple-600 text-white px-24 py-5 rounded-full font-black text-xl hover:shadow-2xl transition-all active:scale-95">Analyze Aura</button>
+                    <label for="fileUpload" class="cursor-pointer text-purple-600 font-bold text-xs uppercase tracking-widest border-b-2 border-purple-100 pb-1">📁 Or Upload Photo</label>
+                    <input type="file" id="fileUpload" class="hidden" accept="image/*" onchange="handleFileUpload(this)">
+                </div>
+            </div>
+        </section>
+
+        <section id="results-view" class="view-section hidden-view">
+            <div class="bg-white rounded-[4rem] p-10 shadow-sm flex flex-col lg:flex-row gap-10 border border-gray-50 mb-10 items-center animate-pop">
+                <img id="userSnap" class="w-72 h-72 object-cover rounded-[3.5rem] border-8 border-purple-50 shadow-xl">
+                <div class="flex-1">
+                    <div class="grid grid-cols-4 gap-4 mb-8">
+                        <div class="p-6 bg-purple-50 rounded-3xl text-center"><p class="text-[9px] font-black opacity-30 uppercase">Skin</p><p id="resSkin" class="font-bold text-sm"></p></div>
+                        <div class="p-6 bg-pink-50 rounded-3xl text-center"><p class="text-[9px] font-black opacity-30 uppercase">Gender</p><p id="resGender" class="font-bold text-sm"></p></div>
+                        <div class="p-6 bg-green-50 rounded-3xl text-center"><p class="text-[9px] font-black opacity-30 uppercase">Age</p><p id="resAge" class="font-bold text-sm"></p></div>
+                        <div class="p-6 bg-blue-50 rounded-3xl text-center"><p class="text-[9px] font-black opacity-30 uppercase">Body</p><p class="font-bold text-sm">Balanced</p></div>
+                    </div>
+                    <div class="p-6 bg-gray-50 rounded-[2.5rem] flex items-center gap-6 border border-gray-100">
+                        <div id="swatch" class="w-16 h-16 rounded-full border-4 border-white shadow-md"></div>
+                        <div class="flex gap-3" id="makeupColors"></div>
+                        <p id="advice" class="text-xs italic text-gray-500 font-bold ml-auto max-w-[240px] text-right"></p>
+                    </div>
+                </div>
+            </div>
+            <div id="outfitGrid" class="grid grid-cols-3 gap-10 mb-16"></div>
+        </section>
+        <canvas id="canvas" class="hidden"></canvas>
+    </main>
+
+    <script>
+        let currentMood = 'casual';
+        const vid = document.getElementById('video');
+        const can = document.getElementById('canvas');
+        const styleLabels = ["Aura Signature", "Elite Selection", "Vogue Pick", "Trend Setter"];
+
+        if (navigator.mediaDevices) {
+            navigator.mediaDevices.getUserMedia({ video: true }).then(s => vid.srcObject = s);
+        }
+
+        function showView(id) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden-view'));
+            const target = document.getElementById(id);
+            if (target) target.classList.remove('hidden-view');
+        }
+
+        function setMood(m, b) {
+            currentMood = m;
+            document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('active'));
+            b.classList.add('active');
+        }
+
+        function updateUI(data, imageSrc) {
+            if (data.error) {
+                alert(data.error);
+                return;
+            }
+            showView('results-view');
+            document.getElementById('userSnap').src = imageSrc;
+            document.getElementById('resSkin').innerText = data.skin;
+            document.getElementById('resGender').innerText = data.gender;
+            document.getElementById('resAge').innerText = data.age + " Yrs";
+            document.getElementById('swatch').style.backgroundColor = data.makeup.hex;
+            document.getElementById('advice').innerText = data.makeup.advice;
+            
+            document.getElementById('makeupColors').innerHTML = [data.makeup.lip, data.makeup.blush, data.makeup.shadow].map(c => `
+                <div class="w-10 h-10 rounded-full border-2 border-white shadow-md" style="background-color:${c}"></div>
+            `).join('');
+
+            const grid = document.getElementById('outfitGrid');
+            grid.innerHTML = '';
+            data.outfits.forEach((o, i) => {
+                const label = i === 0 ? currentMood.toUpperCase() + " CHOICE" : styleLabels[Math.floor(Math.random() * styleLabels.length)];
+                const card = document.createElement('div');
+                card.className = "animate-pop bg-white p-8 rounded-[3.5rem] border border-gray-50 shadow-sm hover:shadow-2xl transition-all";
+                card.style.animationDelay = `${i * 0.15}s`;
+                card.innerHTML = `
+                    <img src="${o}" class="w-full h-80 object-cover rounded-[2.5rem] mb-5">
+                    <p class="text-center font-black text-purple-600 text-[10px] uppercase tracking-widest italic">📍 ${label}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function process() {
+            const ctx = can.getContext('2d');
+            can.width = vid.videoWidth; can.height = vid.videoHeight;
+            ctx.drawImage(vid, 0, 0);
+            const snap = can.toDataURL('image/jpeg');
+            can.toBlob(blob => {
+                const fd = new FormData();
+                fd.append('fileInput', blob);
+                fd.append('mood', currentMood);
+                fetch('/process_frame', { method: 'POST', body: fd }).then(r => r.json()).then(d => updateUI(d, snap));
+            }, 'image/jpeg');
+        }
+
+        function handleFileUpload(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const fd = new FormData();
+                    fd.append('fileInput', input.files[0]);
+                    fd.append('mood', currentMood);
+                    fetch('/process_frame', { method: 'POST', body: fd }).then(r => r.json()).then(d => updateUI(d, e.target.result));
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+</body>
+</html>

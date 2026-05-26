@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Vision | Admin Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="w-full max-w-md p-10 rounded-[2.5rem] glass animate-float mx-4">
+
+    <!-- Header Section -->
+    <div class="text-center mb-10">
+        <h1 class="text-white text-4xl font-extrabold tracking-tight mb-2">✨ Aura Vision</h1>
+        <div class="inline-block px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/50">
+            <span class="text-indigo-200 text-[10px] uppercase tracking-widest font-bold">Administrator Access</span>
+        </div>
+    </div>
+
+    <!-- Login Form -->
+    <!-- ACTION: Ensure /admin/login matches your Flask route -->
+    <form action="/login" method="POST" class="flex flex-col gap-5">
+
+        <!-- Admin Username / Email -->
+        <div class="relative">
+            <input 
+                type="text" 
+                name="username" 
+                placeholder="Admin Username"
+                class="w-full p-4 rounded-2xl bg-white/10 text-white border border-white/10 outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white/20 transition-all"
+                required
+            >
+        </div>
+
+        <!-- Password -->
+        <div class="relative">
+            <input 
+                type="password" 
+                name="password"
+                placeholder="Password"
+                class="w-full p-4 rounded-2xl bg-white/10 text-white border border-white/10 outline-none focus:ring-2 focus:ring-indigo-400 focus:bg-white/20 transition-all"
+                required
+            >
+        </div>
+
+        <!-- Submit Button -->
+        <button 
+            type="submit"
+            class="mt-2 bg-white text-indigo-900 font-extrabold p-4 rounded-2xl hover:bg-indigo-50 hover:scale-[1.02] active:scale-95 transition-all shadow-lg"
+        >
+            Authorize Login
+        </button>
+
+    </form>
+
+    <!-- Footer Links -->
+    <div class="mt-8 pt-6 border-t border-white/10 text-center">
+        <a href="/" class="text-white/50 text-xs hover:text-white transition">
+            &larr; Return to Main Site
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>
